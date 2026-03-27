@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.campuspath.mapper.StudentMapper">
+
+    <resultMap id="studentMap" type="com.campuspath.model.entity.Student">
+        <id     column="id"              property="id"/>
+        <result column="student_no"      property="studentNo"/>
+        <result column="real_name"       property="realName"/>
+        <result column="major"           property="major"/>
+        <result column="enrollment_year" property="enrollmentYear"/>
+    </resultMap>
+
+    <!-- INSERT IGNORE: skip duplicate student_no on re-import -->
+    <insert id="insertBatch">
+        INSERT IGNORE INTO student (student_no, real_name, major, enrollment_year)
+        VALUES
+        <foreach collection="students" item="s" separator=",">
+            (#{s.studentNo}, #{s.realName}, #{s.major}, #{s.enrollmentYear})
+        </foreach>
+    </insert>
+
+    <select id="selectByEnrollmentYear" resultMap="studentMap">
+        SELECT id, student_no, real_name, major, enrollment_year
+        FROM student
+        WHERE is_deleted = 0
+          AND enrollment_year = #{enrollmentYear}
+    </select>
+
+</mapper>

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.campuspath.mapper.ScheduleResultMapper">
+
+    <!-- Idempotency: delete existing rows for (studentId, termName) before re-insert -->
+    <delete id="deleteByStudentAndTerm">
+        DELETE FROM schedule_result
+        WHERE student_id = #{studentId}
+          AND term_name  = #{termName}
+    </delete>
+
+    <insert id="insertBatch">
+        INSERT INTO schedule_result (student_id, course_id, term_name, select_status)
+        VALUES
+        <foreach collection="results" item="r" separator=",">
+            (#{r.studentId}, #{r.courseId}, #{r.termName}, #{r.selectStatus})
+        </foreach>
+    </insert>
+
+    <!-- Join with student and course_dictionary to return a fully-populated CourseVO -->
+    <select id="selectByStudentAndTerm" resultType="com.campuspath.model.vo.CourseVO">
+        SELECT
+            cd.course_code      AS courseCode,
+            cd.course_name      AS courseName,
+            cd.teacher_name     AS teacherName,
+            cd.credit           AS credit,
+            cd.course_type      AS courseType,
+            cd.time_description AS timeDescription,
+            sr.select_status    AS selectStatus
+        FROM schedule_result sr
+        JOIN student          st ON st.id        = sr.student_id
+        JOIN course_dictionary cd ON cd.id        = sr.course_id
+        WHERE st.student_no  = #{studentNo}
+          AND sr.term_name   = #{termName}
+          AND sr.is_deleted  = 0
+          AND st.is_deleted  = 0
+          AND cd.is_deleted  = 0
+    </select>
+
+</mapper>
